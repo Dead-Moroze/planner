@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мой планировщик</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="script.js"></script>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<header>
+<div class="brand"><div class="logo"><i></i><i></i><i></i><i></i></div><h1>Мой планировщик</h1></div>
+<div id="today"></div>
+<div class="actions">
+<button id="later" data-icon="clock">Потом</button>
+<button id="archive" data-icon="box">Архив</button>
+<button id="settings" data-icon="gear" title="Оформление и резервные копии" aria-label="Настройки"></button>
+<button id="create" data-icon="plus"><span>Новая задача</span></button>
+</div>
+</header>
+<nav id="tabs" aria-label="Периоды"></nav>
+<main id="board"></main>
+<dialog id="panel">
+<div class="top"><h2 id="heading"></h2><button data-icon="x" aria-label="Закрыть" class="close" type="button"></button></div>
+<div id="inside"></div>
+</dialog>
+<dialog id="editor" aria-labelledby="editTitle">
+<div class="top"><h2 id="editTitle"></h2><button data-icon="x" class="close" aria-label="Закрыть"></button></div>
+<form id="form">
+<label>Название<input name="title" required maxlength="200" placeholder="Что нужно сделать?" autofocus></label>
+<div class="fields">
+<label>Дата<input type="date" name="date" min="0001-01-01" max="9999-12-31"></label>
+<label>Время<input type="time" name="time"></label>
+<label>Приоритет<select name="priority"><option>Обычный</option><option>Высокий</option><option>Низкий</option></select></label>
+</div>
+<div class="hint" id="destination"></div>
+<label>Метки через запятую<input name="tags" placeholder="Работа, личное"></label>
+<label>Описание<textarea name="notes" rows="3" placeholder="Детали задачи"></textarea></label>
+<strong>Чек-лист</strong>
+<div id="checks"></div>
+<button type="button" class="sub" data-icon="plus" id="addCheck">Добавить пункт</button>
+<div id="links"></div>
+<button type="button" class="sub" data-icon="link" id="addLink">Добавить ссылку</button>
+<div id="photos"></div>
+<button type="button" class="sub" data-icon="image" id="addPhoto">Прикрепить картинки</button>
+<input hidden id="upload" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
+<div class="bottom"><button type="button" id="done"></button><button type="submit" class="primary">Сохранить</button></div>
+</form>
+</dialog>
+<dialog id="confirm">
+<h2 id="question"></h2><p id="details"></p>
+<div class="bottom"><button id="no">Отмена</button><button id="yes" class="primary">Подтвердить</button></div>
+</dialog>
+<dialog id="viewer"><button class="close" data-icon="x" aria-label="Закрыть"></button><img alt="Вложение"></dialog>
+<div id="notice" role="status" hidden></div>
+</body></html>
