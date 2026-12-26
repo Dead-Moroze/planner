@@ -46,28 +46,47 @@ function button(title,action,symbol){
  const b=element('button','',title);b.type='button';b.onclick=action;
  if(symbol)b.insertAdjacentHTML('afterbegin',icon(symbol));return b;
 }
-let db,state={tasks:[],background:''},active=1,opened=-1,dragId,busy=false;
+let db,state={tasks:[],background:''},active=1,opened=-1,dragId,busy=false,revision=0;
 const connection=indexedDB.open('personalPlanner-v1',1);
 connection.onupgradeneeded=()=>connection.result.createObjectStore('board');
 connection.onerror=()=>alert('Нет доступа к хранилищу браузера. Разрешите хранение данных и перезагрузите страницу.');
 connection.onsuccess=()=>{
  db=connection.result;
- const req=db.transaction('board').objectStore('board').get('data');
- req.onsuccess=()=>{state=req.result||state;draw();document.body.inert=false};
+ const store=db.transaction('board').objectStore('board');
+ const req=store.get('data');
+ const version=store.get('revision');
+ req.onsuccess=()=>{
+  state=req.result||state;
+  version.onsuccess=()=>{revision=version.result||0;draw();document.body.inert=false};
+ };
  req.onerror=()=>alert('Не удалось прочитать данные доски.');
 };
 document.body.inert=true;
 async function save(next){
  if(busy)return false;
  busy=true;
+ let conflict=false;
  try{
   await new Promise((resolve,reject)=>{
    const tx=db.transaction('board','readwrite');
    tx.oncomplete=resolve;tx.onabort=reject;
-   tx.objectStore('board').put(next,'data');
+   const store=tx.objectStore('board');
+   const version=store.get('revision');
+   version.onsuccess=()=>{
+    if((version.result||0)!==revision){
+     conflict=true;
+     tx.abort();
+     return;
+    }
+    store.put(next,'data');
+    store.put(revision+1,'revision');
+   };
   });
-  state=next;draw();return true;
- }catch{alert('Не удалось сохранить данные. Проверьте свободное место в браузере.');return false}
+  revision++;state=next;draw();return true;
+ }catch{
+  alert(conflict?'Доска изменилась в другой вкладке. Ваши правки не записаны. Скопируйте их и обновите страницу.':'Не удалось сохранить данные. Проверьте свободное место в браузере.');
+  return false;
+ }
  finally{busy=false}
 }
 function put(task){
@@ -320,7 +339,7 @@ $('settings').onclick=()=>{
  opened=-1;$('heading').textContent='Настройки';
  $('inside').replaceChildren(element('h3','','Фон доски'),
  button('Выбрать своё фото',()=>picker('image/png,image/jpeg,image/webp,image/gif',async file=>{
-  try{if(await save({...state,background:await readPhoto(file)}))$('panel').close()}
+  try{const background=await readPhoto(file);if(await save({...state,background}))$('panel').close()}
   catch{alert('Не удалось прочитать фото. Выберите PNG, JPEG, GIF или WebP.')}
  }),'image'),
  button('Вернуть сине-фиолетовый фон',async()=>{if(await save({...state,background:''}))$('panel').close()}),
