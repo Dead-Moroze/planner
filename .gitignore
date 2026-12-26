@@ -1,0 +1,23 @@
+# Резервные копии планировщика и локальные данные
+*.json
+*.bak
+*.zip
+backups/
+private/
+
+# Локальные настройки и ключи
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Временные файлы и настройки редакторов
+*.tmp
+*.log
+*~
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store
