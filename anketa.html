@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мой планировщик · Анкета</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f5fb;color:#202340;font:16px/1.5 system-ui,sans-serif}
+main,nav{width:min(760px,92%);margin:auto}
+header{padding:42px 0 18px}
+.stripe{display:flex;gap:4px;width:144px}
+i{height:8px;flex:1;background:#ff5953;border-radius:4px}
+i+i{background:#a2cd00}i+i+i{background:#32c5ed}i:last-child{background:#53d0cf}
+h1{font-size:clamp(28px,6vw,42px);letter-spacing:-.04em;margin:12px 0 4px}
+p{margin:4px 0;color:#505575}
+aside{position:sticky;top:0;background:#f4f5fb;z-index:1;padding:12px 0}
+nav{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px}
+progress{display:block;width:100%;height:8px;accent-color:#5142c4;margin-top:8px}
+#save{text-align:right}
+section,footer{background:white;border:1px solid #dfe1ed;border-radius:20px;padding:clamp(16px,4vw,28px);margin:10px 0 18px}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{font-size:19px;font-weight:700;line-height:1.35;padding:0;margin-bottom:14px}
+span{color:#584ac2;margin-right:10px}
+label{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border:1px solid #dedfeb;border-radius:12px;cursor:pointer;margin-bottom:8px}
+label:hover{border-color:#9587e8}
+label:has(:checked){background:#f2efff;border-color:#6351d9}
+input{width:18px;height:18px;flex:none;margin:3px 0;accent-color:#5142c4}
+small{display:inline-block;color:#176043;background:#dbf6e8;border-radius:12px;padding:1px 9px;margin-left:5px;font-weight:600}
+textarea,button{width:100%;font:inherit;border-radius:12px;padding:12px}
+textarea{resize:vertical;display:block;margin-top:14px;border:1px solid #dfe1ed;background:#fafbfe;color:inherit}
+button{background:#5142c4;color:white;font-weight:700;cursor:pointer;border:none}
+button:hover{background:#392ba4}
+footer{margin-bottom:60px}
+footer p{margin-top:12px}
+.error{color:#ae2935}
+[hidden]{display:none}
+section{scroll-margin-top:110px}
+</style>
+<main>
+<header>
+<div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<h1>Мой планировщик</h1>
+<p>Выберите по одному ответу. Если ни один не подходит, выберите «Свой вариант» и опишите его в комментарии.</p>
+<p>Чтобы продолжить позже, откройте этот файл в том же браузере по тому же пути.</p>
+</header>
+<aside><nav><strong id="count"></strong><div id="save"></div></nav>
+<progress value="0" aria-label="Заполнение анкеты"></progress></aside>
+<div id="list"></div>
+<footer>
+<button id="copy" type="button">Я ответил на всё</button>
+<p role="status" id="status">Кнопка скопирует ответы и комментарии одним текстом. Вставьте его в чат.</p>
+<textarea hidden readonly rows="10" aria-label="Все ответы" id="output"></textarea>
+</footer>
+</main>
+<script>
+const questions = [
+ ['Как распределять задачи по колонкам?',
+ 'По сроку автоматически. Просроченные, сегодня, остаток этой недели и следующая неделя. Неделя начинается в понедельник.',
+ 'По сроку автоматически. Просроченные, сегодня, ближайшие 7 дней после сегодня и ещё 7 дней.',
+ 'Вручную. Я сам выбираю колонку, даже если дата с ней не совпадает.'],
+ ['Куда помещать задачи без срока и на более поздние даты?',
+ 'В отдельный список «Потом», который открывается по кнопке.',
+ 'В две дополнительные колонки «Позже» и «Без срока».',
+ 'Разрешить только задачи со сроком в пределах четырёх колонок.'],
+ ['Когда задача становится просроченной?',
+ 'В указанное время. Если задана только дата, то в полночь после неё.',
+ 'Всегда в полночь после выбранной даты, даже если указано время.',
+ 'Всегда в указанное время. При выборе даты обязательно задать и время.'],
+ ['Что должно происходить при перетаскивании между колонками?',
+ 'Предлагать выбрать новый срок и показывать его до подтверждения.',
+ 'Сразу переносить на первый день выбранного периода с сохранением времени.',
+ 'Отключить перетаскивание. Менять колонку или срок через карточку.'],
+ ['Что показывать на карточке помимо названия и срока?',
+ 'Приоритет, метки и счётчик выполненных пунктов. Описание и чек-лист открывать по клику.',
+ 'Только приоритет. Остальные подробности оставить в описании.',
+ 'Показывать прямо на доске также описание и весь чек-лист.'],
+ ['Нужны ли люди и аватары, как на скриншоте?',
+ 'Нет, планировщик только для меня.',
+ 'Один исполнитель на задачу. Имена и аватары задаю вручную.',
+ 'Два поля с аватарами — кто поставил задачу и кто выполняет. Данные остаются в моём браузере.'],
+ ['Какие вложения нужны?',
+ 'Картинки с компьютера с миниатюрой на карточке и ссылки.',
+ 'Любые файлы с компьютера и ссылки. Для картинок показывать миниатюру.',
+ 'Только ссылки.',
+ 'Вложения не нужны.'],
+ ['Что делать с выполненными задачами?',
+ 'Переносить в архив с возможностью вернуть на доску.',
+ 'Оставлять внизу колонки зачёркнутыми и дать возможность их скрыть.',
+ 'Переносить в отдельную колонку «Готово».'],
+ ['Как оформить фон доски?',
+ 'Сине-фиолетовый фон и возможность выбрать своё фото с компьютера. Цвета заголовков и белые карточки оставить как на скриншоте.',
+ 'Сразу показать цветочный фон, похожий на скриншот.',
+ 'Светлый однотонный фон с цветными заголовками.'],
+ ['Как показывать доску на телефоне?',
+ 'По одной колонке с переключением по вкладкам и свайпом.',
+ 'Все колонки в горизонтальной ленте с прокруткой.',
+ 'Вертикальным списком со сворачиваемыми разделами.'],
+ ['Нужна ли резервная копия задач на случай очистки браузера?',
+ 'Да, выгрузка и восстановление всех данных из файла, включая вложения.',
+ 'Да, только текст и сроки задач, без файлов.',
+ 'Достаточно хранения в браузере.']
+];
+const get = id => document.getElementById(id);
+const key = 'planner.anketa.v1';
+let data = {}, available = true;
+try { data = JSON.parse(localStorage.getItem(key)) || {} } catch { available = false }
+const rows = questions.map(([q,...answers],i)=>{
+ const row = document.createElement('section');
+ answers.push('Свой вариант');
+ row.innerHTML = `<fieldset><legend><span>${String(i+1).padStart(2,'0')}</span>${q}</legend>`+
+ answers.map((a,j)=>`<label><input type="radio" name="q${i}" value="${j}"><div>${a} ${j===0?'<small>советую</small>':''}</div></label>`).join('')+
+ `<textarea rows="2" placeholder="Комментарий" aria-label="Комментарий к вопросу ${i+1}"></textarea></fieldset>`;
+ get('list').append(row);
+ const note = row.querySelector('textarea');
+ const radios = [...row.querySelectorAll('input')];
+ if(radios[data[i]?.choice]) radios[data[i].choice].checked=true;
+ note.value=data[i]?.note || '';
+ return {row,note,radios,q,answers};
+});
+const bar = document.querySelector('progress');
+bar.max = rows.length;
+function update(changed){
+ let complete=0;
+ rows.forEach(({radios,note},i)=>{
+  const choice=radios.findIndex(r=>r.checked);
+  const valid=choice>=0 && (choice!==radios.length-1 || !!note.value.trim());
+  data[i]={choice,note:note.value,valid};
+  if(valid) complete++;
+ });
+ bar.value=complete;
+ get('count').textContent='Готово '+complete+' из '+rows.length;
+ if(changed){
+  get('output').hidden=true;
+  get('status').textContent='Кнопка скопирует ответы и комментарии одним текстом. Вставьте его в чат.';
+  try {localStorage.setItem(key,JSON.stringify(data)); available=true} catch {available=false}
+ }
+ get('save').className=available?'':'error';
+ get('save').textContent=available?(changed||complete||rows.some(r=>r.note.value)?'Сохранено в браузере':'Автосохранение включено'):'Сохранение недоступно. Скопируйте ответы до закрытия.';
+}
+get('list').addEventListener('input',()=>update(true));
+update(false);
+get('copy').onclick=async()=>{
+ const missing=rows.findIndex((r,i)=>!data[i].valid);
+ const status=get('status'), out=get('output');
+ if(missing>=0){
+  const {row,radios,note}=rows[missing];
+  const target=data[missing].choice<0?radios[0]:note;
+  row.scrollIntoView({block:'start'});
+  target.focus();
+  target.setCustomValidity(target===note?'Опишите свой вариант.':'Выберите один из вариантов.');
+  target.reportValidity();
+  target.setCustomValidity('');
+  return;
+ }
+ out.value='Мой планировщик — ответы\n\n'+rows.map(({q,answers},i)=>{
+  const {choice,note}=data[i];
+  return (i+1)+'. '+q+'\n'+answers[choice]+(note.trim()?'\nКомментарий — '+note.trim():'');
+ }).join('\n\n');
+ let copied=false;
+ try {await navigator.clipboard.writeText(out.value); copied=true} catch {
+  out.hidden=false; out.focus(); out.select();
+  try {copied=document.execCommand('copy')} catch {}
+ }
+ out.hidden=copied;
+ status.textContent=copied?'Ответы скопированы. Вставьте их в чат.':'Браузер заблокировал копирование. Скопируйте выделенный текст вручную.';
+};
+</script>
+</html>
